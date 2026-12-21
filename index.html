@@ -2666,9 +2666,16 @@
       try {
         const locFilter = (currentUserAccess && currentUserAccess !== 'all')
           ? `&location=eq.${encodeURIComponent(currentUserAccess)}` : '';
-        const res = await fetch(`${SUPA_URL}/rest/v1/ar_daily_reports?select=*&order=date.desc${locFilter}`, { headers: SUPA_HEADERS });
-        if (!res.ok) throw new Error(res.status + ' ' + await res.text());
-        _reportsCache = await res.json();
+        // La base devuelve máximo 1000 filas por consulta: se piden por páginas hasta traer todo.
+        const all = [];
+        for (let from = 0; ; from += 1000) {
+          const res = await fetch(`${SUPA_URL}/rest/v1/ar_daily_reports?select=*&order=date.desc,id.asc${locFilter}`, { headers: { ...SUPA_HEADERS, Range: `${from}-${from + 999}` } });
+          if (!res.ok) throw new Error(res.status + ' ' + await res.text());
+          const page = await res.json();
+          all.push(...page);
+          if (page.length < 1000) break;
+        }
+        _reportsCache = all;
       } catch (e) {
         console.error('refreshReportsCache failed:', e);
       }
