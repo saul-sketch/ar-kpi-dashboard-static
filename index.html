@@ -6576,6 +6576,8 @@
     (async () => {
       if (!(await arSsoCheck())) await arGoogleCheck();
       // Sin sesión firmada no hay datos: se vuelve a entrar una vez.
+      // Si el pase guardado ya no sirve, se borra para volver a entrar (si no, el tablero sale en cero).
+      if (SUPA_HEADERS['x-ar-ses']) { try { const ok = await (await fetch(`${SUPA_URL}/rest/v1/rpc/ar_ses_ok`, { method:'POST', headers:{...SUPA_HEADERS,'Content-Type':'application/json'}, body:'{}' })).json(); if (ok === false) arQuitarSesion(); } catch (e) {} }
       if (!SUPA_HEADERS['x-ar-ses']) localStorage.removeItem('ar_dash_user');
       const savedUser = localStorage.getItem('ar_dash_user');
       if (savedUser) {
